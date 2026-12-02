@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { requireUser, getCurrentMembership, isOwner } from "@/lib/session";
+import { requireUser, getCurrentMembership, isOwner, canManageStudents } from "@/lib/session";
 import { ROLE, ROLE_LABEL, type Role } from "@/lib/constants";
 import { fmtDate, fmtDateFull } from "@/lib/format";
 import { regenerateInvite, setMemberRole, transferOwnership, updateGroupOptions, removeMember, setJoinPassword, addRosterStudents, setGroupExpiry, deleteGroup, setClassroomReportShare } from "@/lib/actions/group-actions";
@@ -14,6 +14,7 @@ import { GroupIconUpload } from "@/components/GroupIconUpload";
 import { QrCode } from "@/components/QrCode";
 import { requestOrigin } from "@/lib/origin";
 import { RosterList } from "@/components/RosterList";
+import { CoAdminInvite } from "@/components/CoAdminInvite";
 
 export default async function AdminGroupPage({
   searchParams,
@@ -29,8 +30,10 @@ export default async function AdminGroupPage({
   const { created, transferred, options, removed, pw, pwerr, roster: rosterOk, rosterdel, rosterreset, expon, expoff, experr, icon, icondel, iconerr, delerr, report, pwreset } = await searchParams;
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  // 그룹장, 그리고 학교 모드 그룹의 운영자(학생 관리만)
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
   if (membership.group.isPersonal) redirect("/"); // 개인 책장은 관리 항목이 없음
+  const owner = isOwner(membership.role);
 
   // 그룹 정보는 getCurrentMembership이 include로 이미 로드함 — 재조회 불필요
   const group = membership.group;
@@ -76,8 +79,10 @@ export default async function AdminGroupPage({
   return (
     <>
       <div className="page-h">
-        <h1>👑 운영자 · 그룹 관리</h1>
-        <span className="mini">『{group.name}』 · 그룹장 전용</span>
+        <h1>{owner ? "👑 운영자 · 그룹 관리" : "🏫 학생 관리"}</h1>
+        <span className="mini">
+          『{group.name}』 · {owner ? "그룹장 전용" : "운영자 — 그룹 삭제·만료일·위임·옵션은 그룹장만 바꿀 수 있어요"}
+        </span>
       </div>
       {created && <div className="toast">🎉 그룹이 만들어졌어요! 아래 초대 링크를 공유해보세요.</div>}
       {transferred && <div className="toast">👑 그룹장이 위임됐어요. 이제 운영자 권한으로 활동해요.</div>}
@@ -101,6 +106,8 @@ export default async function AdminGroupPage({
       {report === "off" && <div className="toast">보고서 공유를 중지했어요. 기존 링크는 더 이상 열리지 않아요.</div>}
       {pwreset && <div className="toast">🔑 학생 비밀번호를 초기화했어요. 그 학생은 반번호로 다시 들어와 새로 정하면 돼요.</div>}
 
+      {/* 그룹원·옵션·초대·만료일·삭제된 글 — 그룹장만 */}
+      {owner && (
       <div className="admin-grid">
         <section className="card tablewrap">
           <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>
@@ -317,6 +324,15 @@ export default async function AdminGroupPage({
           </section>
         </div>
       </div>
+      )}
+
+      {owner && (
+        <CoAdminInvite
+          url={group.adminInviteCode ? `${origin}/invite/admin/${group.adminInviteCode}` : null}
+          expiresAt={group.adminInviteExpiresAt}
+          classroom={group.classroomMode}
+        />
+      )}
 
       {group.classroomMode && (
         <section className="card" style={{ marginTop: 16 }}>
@@ -449,7 +465,7 @@ export default async function AdminGroupPage({
         </section>
       )}
 
-      {canDeleteGroup && (
+      {owner && canDeleteGroup && (
         <section className="card" style={{ marginTop: 16, borderColor: "var(--danger)" }}>
           <h3 style={{ margin: "0 0 6px", fontSize: 15, color: "var(--danger)" }}>🗑 그룹 삭제</h3>
           <p className="mini" style={{ margin: "0 0 10px" }}>

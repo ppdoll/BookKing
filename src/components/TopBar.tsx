@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/auth";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
-import { isAdmin, isOwner } from "@/lib/session";
+import { isAdmin, isOwner, canManageStudents } from "@/lib/session";
 import { googleEmail } from "@/lib/account";
 import { canUseAiConnect } from "@/lib/api-token";
 import { GroupSelect } from "@/components/GroupSelect";
@@ -34,7 +34,7 @@ export function TopBar({
   memberships: {
     groupId: string;
     role: string;
-    group: { id: string; name: string; joinApproval?: boolean; isPersonal?: boolean; iconVersion?: string | null };
+    group: { id: string; name: string; joinApproval?: boolean; isPersonal?: boolean; classroomMode?: boolean; iconVersion?: string | null };
   }[];
   currentGroupId: string | null;
   isSiteAdmin?: boolean;
@@ -51,6 +51,9 @@ export function TopBar({
   // 개인 책장(또는 그룹 없음)일 때만 보이는 그룹 관련 메뉴
   const showGroupMenu = !current || Boolean(current.group.isPersonal);
   const inGroup = Boolean(current && !current.group.isPersonal);
+  // 학교 모드 그룹의 운영자(그룹장 아님)는 학생 관리 화면만 연다
+  const canManageClass =
+    inGroup && !isOwner(current!.role) && canManageStudents(current!.role, { classroomMode: Boolean(current!.group.classroomMode) });
   const showJoins = inGroup && isAdmin(current!.role) && (current!.group.joinApproval || pendingJoins > 0);
 
   /**
@@ -70,6 +73,7 @@ export function TopBar({
     ...(showJoins ? [{ href: "/admin/joins", label: "🙋 가입 신청", badge: pendingJoins }] : []),
     ...(inGroup && isAdmin(current!.role) ? [{ href: "/admin/posts", label: "🧹 글 관리" }] : []),
     ...(inGroup && isOwner(current!.role) ? [{ href: "/admin/group", label: "👑 그룹 관리" }] : []),
+    ...(canManageClass ? [{ href: "/admin/group", label: "🏫 학생 관리" }] : []),
     ...(isSiteAdmin ? [{ href: "/admin/site", label: "🛠 사이트 관리", badge: pendingRequests }] : []),
     ...(aiAllowed ? [{ href: "/connect", label: "🤖 AI 연결" }] : []),
     { href: "/manual.html", label: "❓ 도움말", external: true },
@@ -132,6 +136,7 @@ export function TopBar({
           )}
           {inGroup && isAdmin(current!.role) && <Link href="/admin/posts">🧹 글 관리</Link>}
           {inGroup && isOwner(current!.role) && <Link href="/admin/group">👑 그룹 관리</Link>}
+          {canManageClass && <Link href="/admin/group">🏫 학생 관리</Link>}
           {isSiteAdmin && (
             <Link href="/admin/site">
               🛠 사이트 관리

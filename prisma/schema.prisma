@@ -81,6 +81,8 @@ model Group {
   createdById     String? // 그룹 생성자 (불변 — 이용권 차감 기준, 위임과 무관)
   inviteCode      String   @unique
   inviteExpiresAt DateTime // 발급 + 7일
+  adminInviteCode      String?   @unique // 공동 운영자 초대 링크 (한 번 쓰면 지워짐)
+  adminInviteExpiresAt DateTime?
   searchable      Boolean  @default(false) // 외부 검색 허용 (검색 노출)
   readOnly        Boolean  @default(false) // 보기 전용 (그룹장·운영자만 기록 등록·수정)
   joinApproval    Boolean  @default(false) // 가입 승인제 (그룹장·운영자 승인 필요)

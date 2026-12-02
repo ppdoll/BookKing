@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireUser, GROUP_COOKIE, getCurrentMembership, isOwner, isAdmin } from "@/lib/session";
+import { requireUser, GROUP_COOKIE, getCurrentMembership, isOwner, isAdmin, canManageStudents } from "@/lib/session";
 import { ROLE, INVITE_EXPIRY_DAYS } from "@/lib/constants";
 import { getSlotStatus } from "@/lib/slots";
 import { hashPassword } from "@/lib/password";
@@ -95,7 +95,7 @@ export async function joinGroup(formData: FormData) {
 export async function regenerateInvite() {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   await prisma.group.update({
     where: { id: membership.groupId },
@@ -277,7 +277,7 @@ export async function setStudentPassword(formData: FormData) {
 export async function setJoinPassword(formData: FormData) {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   const pw = String(formData.get("password") ?? "").trim();
   if (pw.length < 4) redirect("/admin/group?pwerr=1");
@@ -294,7 +294,7 @@ export async function setJoinPassword(formData: FormData) {
 export async function addRosterStudents(formData: FormData) {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   const rows = String(formData.get("roster") ?? "")
     .split("\n")
@@ -322,7 +322,7 @@ export async function addRosterStudents(formData: FormData) {
 export async function removeRosterStudent(formData: FormData) {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   const id = String(formData.get("studentId") ?? "");
   const entry = await prisma.classroomStudent.findUnique({ where: { id } });
@@ -337,7 +337,7 @@ export async function removeRosterStudent(formData: FormData) {
 export async function resetStudentPassword(formData: FormData) {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   const id = String(formData.get("studentId") ?? "");
   const entry = await prisma.classroomStudent.findUnique({ where: { id } });
@@ -352,7 +352,7 @@ export async function resetStudentPassword(formData: FormData) {
 export async function resetRosterClaim(formData: FormData) {
   const user = await requireUser("/admin/group");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role)) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group)) redirect("/");
 
   const id = String(formData.get("studentId") ?? "");
   const entry = await prisma.classroomStudent.findUnique({ where: { id } });

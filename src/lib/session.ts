@@ -77,6 +77,14 @@ export function isOwner(role: string) {
 }
 
 /**
+ * 학생 관리(명렬·학생 비밀번호·입장 링크) 권한 — 그룹장, 그리고 학교 모드 그룹의 운영자.
+ * 학교 하나를 여러 선생님이 함께 운영할 수 있게 한다. 그룹 삭제·만료일·위임·옵션은 그룹장만.
+ */
+export function canManageStudents(role: string, group: { classroomMode: boolean }) {
+  return isOwner(role) || (group.classroomMode && isAdmin(role));
+}
+
+/**
  * 학교(교실) 모드 그룹의 학생(MEMBER) 여부 — 상업 링크·공개 공유 차단 판단에 사용.
  * 교사(OWNER/ADMIN)는 개인 자격에 영향 없음. (요청 내 캐시)
  */

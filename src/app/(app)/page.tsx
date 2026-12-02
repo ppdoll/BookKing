@@ -95,7 +95,12 @@ export default async function HomePage({
 
   return (
     <>
-      {joined && <div className="toast">🎉 『{membership.group.name}』 가입 완료! {viewOnly ? "그룹장의 기록을 구경해보세요." : "첫 책을 등록해보세요."}</div>}
+      {joined === "admin" ? (
+        <div className="toast">🤝 『{membership.group.name}』의 운영자가 됐어요!{" "}
+          {membership.group.classroomMode ? "상단 🏫 학생 관리에서 명렬과 학생을 관리할 수 있어요." : "글 관리와 가입 승인을 함께 할 수 있어요."}</div>
+      ) : joined ? (
+        <div className="toast">🎉 『{membership.group.name}』 가입 완료! {viewOnly ? "그룹장의 기록을 구경해보세요." : "첫 책을 등록해보세요."}</div>
+      ) : null}
       {left && <div className="toast">그룹에서 나왔어요.</div>}
       {deleted && <div className="toast">🗑 그룹이 삭제됐어요. 사용하던 이용권 1개가 반환됐어요.</div>}
       {error && <div className="toast err">{error}</div>}

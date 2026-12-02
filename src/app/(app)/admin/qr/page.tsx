@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireUser, getCurrentMembership, isOwner } from "@/lib/session";
+import { requireUser, getCurrentMembership, canManageStudents } from "@/lib/session";
 import { fmtDateFull } from "@/lib/format";
 import { requestOrigin } from "@/lib/origin";
 import { qrPngDataUrl } from "@/lib/qr";
@@ -16,7 +16,7 @@ import { PrintButton } from "@/components/PrintButton";
 export default async function AdminQrPage() {
   const user = await requireUser("/admin/qr");
   const membership = await getCurrentMembership(user.id);
-  if (!membership || !isOwner(membership.role) || membership.group.isPersonal) redirect("/");
+  if (!membership || !canManageStudents(membership.role, membership.group) || membership.group.isPersonal) redirect("/");
 
   const group = membership.group;
   const isClass = group.classroomMode;
