@@ -62,6 +62,7 @@ export function TopBar({
    * 데스크톱 상단 메뉴와 같은 조건을 쓴다.
    */
   const moreItems: MoreItem[] = [
+    { href: "/rankings", label: "🏅 랭킹" },
     { href: "/wrapped", label: "🎉 결산" },
     ...(showGroupMenu
       ? [
@@ -119,6 +120,7 @@ export function TopBar({
         <nav className="topnav">
           <Link href="/books/new">✏️ 책 등록</Link>
           <Link href="/shelf">📖 내 책장</Link>
+          <Link href="/rankings">🏅 랭킹</Link>
           <Link href="/wrapped">🎉 결산</Link>
           <Link href="/search">🔍 책 검색</Link>
           {showGroupMenu && (

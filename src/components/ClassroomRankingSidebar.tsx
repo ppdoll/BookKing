@@ -15,7 +15,7 @@ type Tab = { rt: string; label: string; scope: RankScope };
 /**
  * 반번호로 나뉘는 학교 모드 그룹의 랭킹 (C안) — RankingSidebar가 명렬로 반을 알아낼 수 있을 때 대신 그린다.
  * - 우리 반: 개인 순위(독서왕)
- * - 우리 학년·우리 학교: 반 대항(1인 평균 완독) + 개인 상위 10명
+ * - 우리 학년·우리 학교: 반 대항(1인 평균 완독) + 개인 상위 10명 (랭킹 화면은 100명까지)
  * 학생은 우리 반 / 우리 학년 / 우리 학교, 관리자(반이 없음)는 학교 전체 / 학년별로 본다.
  */
 export function ClassroomRankingSidebar({
@@ -23,11 +23,14 @@ export function ClassroomRankingSidebar({
   viewerId,
   rt,
   rb,
+  full = false,
 }: {
   data: ClassroomRankingData;
   viewerId: string;
   rt: string;
   rb: string;
+  /** 랭킹 화면(/rankings) — 반 전체·개인 100명·책 20권까지 */
+  full?: boolean;
 }) {
   const by = rb === "count" ? "count" : "rating";
   const me = data.students.get(viewerId)?.room ?? null;
@@ -49,22 +52,22 @@ export function ClassroomRankingSidebar({
   const active = tabs.find((t) => t.rt === rt) ?? tabs[0];
   const scope = active.scope;
   const isRoom = scope.kind === "room";
-  const href = (nrt: string, nrb: string) => `/?rt=${nrt}&rb=${nrb}`;
+  const href = (nrt: string, nrb: string) => `${full ? "/rankings" : "/"}?rt=${nrt}&rb=${nrb}`;
 
   // 반 대항 — 완독이 있는 반만 상위 5개(0권끼리 공동 1위·🥉가 되지 않게), 우리 반이 그 밖이면 맨 아래에 따로
   const standings = isRoom ? [] : roomStandings(data, scope);
-  const topRooms = standings.filter((s) => s.done > 0).slice(0, 5);
+  const topRooms = standings.filter((s) => s.done > 0).slice(0, full ? undefined : 5);
   const myRoom = standings.find((s) => sameRoom(s.room, me));
   const showMyRoom = myRoom && topRooms.length > 0 && !topRooms.includes(myRoom);
 
-  // 개인 — 우리 반은 5명, 학년·학교는 10명까지 별명을 보여주고, 내가 그 밖이면 내 순위만 따로
+  // 개인 — 사이드바는 우리 반 5명·학년·학교 10명, 랭킹 화면은 100명까지. 내가 그 밖이면 내 순위만 따로
   const readers = readerStandings(data, scope);
-  const topReaders = readers.slice(0, isRoom ? 5 : 10);
+  const topReaders = readers.slice(0, full ? 100 : isRoom ? 5 : 10);
   const myRank = readers.findIndex((r) => r.userId === viewerId);
   // 학년 안에서는 "3반", 학교 전체에서는 "3-1"처럼 반을 덧붙인다
   const roomTag = (room: RoomKey) => (scope.kind === "grade" ? ` · ${room.room}반` : scope.kind === "school" ? ` · ${roomShort(room)}` : "");
 
-  const books = scopedBookRankings(data, scope, by);
+  const books = scopedBookRankings(data, scope, by, full ? 20 : 5);
 
   return (
     <aside className="card">
@@ -120,7 +123,7 @@ export function ClassroomRankingSidebar({
       )}
 
       <p style={{ fontSize: 12.5, fontWeight: 800, margin: isRoom ? "12px 0 4px" : "16px 0 4px" }}>
-        👑 {isRoom ? "우리 반 독서왕" : "개인 상위 10명"} <span className="mini">올해 완독 수</span>
+        👑 {isRoom ? "우리 반 독서왕" : full ? "개인 순위" : "개인 상위 10명"} <span className="mini">올해 완독 수</span>
       </p>
       {topReaders.length === 0 ? (
         <p className="mini" style={{ margin: "4px 0 0" }}>올해 완독한 학생이 아직 없어요.</p>
@@ -131,7 +134,8 @@ export function ClassroomRankingSidebar({
             <span className="avatar">{ANIMALS[i % ANIMALS.length]}</span>
             <div className="grow">
               <b>
-                {r.nickname}
+                {/* 누르면 그 사람의 이 그룹 독서 기록 */}
+                <Link href={`/members/${r.userId}`}>{r.nickname}</Link>
                 {r.userId === viewerId && " (나)"}
               </b>
               <span className="mini">
@@ -146,7 +150,7 @@ export function ClassroomRankingSidebar({
           <span className="rankno">{readers[myRank].rank}</span>
           <span className="avatar">📖</span>
           <div className="grow">
-            <b>{readers[myRank].nickname} (나)</b>
+            <b><Link href={`/members/${readers[myRank].userId}`}>{readers[myRank].nickname}</Link> (나)</b>
             <span className="mini">{readers[myRank].doneCount}권 완독</span>
           </div>
         </div>
@@ -180,6 +184,11 @@ export function ClassroomRankingSidebar({
       <p className="mini" style={{ margin: "6px 0 0" }}>
         {RANKING_MIN_READERS}명 이상 완독한 책만 올라와요
       </p>
+      {!full && (
+        <p style={{ margin: "12px 0 0", textAlign: "right" }}>
+          <Link href={`/rankings?rt=${active.rt}&rb=${by}`} className="btn sm">🏅 전체 랭킹 보기 →</Link>
+        </p>
+      )}
     </aside>
   );
 }

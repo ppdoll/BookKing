@@ -15,27 +15,30 @@ export async function RankingSidebar({
   classroom,
   rt,
   rb,
+  full = false,
 }: {
   groupId: string;
   viewerId: string;
   classroom: boolean;
   rt: string;
   rb: string;
+  /** 랭킹 화면(/rankings) — 독서왕 100명·책 20권까지 */
+  full?: boolean;
 }) {
   // 학교 전체·학년 전체를 한 그룹으로 운영하면 반번호로 반을 나눠 반·학년·학교 랭킹을 보여준다
   if (classroom) {
     const data = await getClassroomRankingData(groupId, new Date().getFullYear());
-    if (data) return <ClassroomRankingSidebar data={data} viewerId={viewerId} rt={rt} rb={rb} />;
+    if (data) return <ClassroomRankingSidebar data={data} viewerId={viewerId} rt={rt} rb={rb} full={full} />;
   }
 
   const scope = rt === "all" ? "all" : "group";
   const by = rb === "count" ? "count" : "rating";
   const [books, readers] = await Promise.all([
-    getBookRankings(scope === "all" ? null : groupId, by),
-    scope === "group" ? getTopReaders(groupId, new Date().getFullYear()) : Promise.resolve([]),
+    getBookRankings(scope === "all" ? null : groupId, by, full ? 20 : 5),
+    scope === "group" ? getTopReaders(groupId, new Date().getFullYear(), full ? 100 : 5) : Promise.resolve([]),
   ]);
 
-  const tab = (nrt: string, nrb: string) => `/?rt=${nrt}&rb=${nrb}`;
+  const tab = (nrt: string, nrb: string) => `${full ? "/rankings" : "/"}?rt=${nrt}&rb=${nrb}`;
 
   return (
     <aside className="card">
@@ -82,17 +85,26 @@ export async function RankingSidebar({
             <p className="mini" style={{ margin: "4px 0 0" }}>올해 완독한 그룹원이 아직 없어요.</p>
           ) : (
             readers.map((r, i) => (
-              <div className="rankrow" key={r.userId}>
+              <div className={`rankrow${r.userId === viewerId ? " mine" : ""}`} key={r.userId}>
                 <span className="rankno">{MEDALS[i] ?? i + 1}</span>
                 <span className="avatar">{ANIMALS[i % ANIMALS.length]}</span>
                 <div className="grow">
-                  <b>{r.name}</b>
+                  <b>
+                    {/* 누르면 그 사람의 이 그룹 독서 기록 */}
+                    <Link href={`/members/${r.userId}`}>{r.name}</Link>
+                    {r.userId === viewerId && " (나)"}
+                  </b>
                   <span className="mini">{r.doneCount}권 완독</span>
                 </div>
               </div>
             ))
           )}
         </>
+      )}
+      {!full && (
+        <p style={{ margin: "12px 0 0", textAlign: "right" }}>
+          <Link href={`/rankings?rt=${scope}&rb=${by}`} className="btn sm">🏅 전체 랭킹 보기 →</Link>
+        </p>
       )}
     </aside>
   );
