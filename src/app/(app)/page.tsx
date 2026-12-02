@@ -17,6 +17,8 @@ import { getClassroomRankingData } from "@/lib/class-rankings";
 import { roomId, roomLabel, sameRoom, type RoomKey } from "@/lib/class-no";
 import { WrappedCardCompact } from "@/components/WrappedCard";
 import { SubmitButton } from "@/components/SubmitButton";
+import { AdFit } from "@/components/AdFit";
+import { canShowAds } from "@/lib/ads";
 
 export default async function HomePage({
   searchParams,
@@ -34,6 +36,8 @@ export default async function HomePage({
   if (!membership) redirect("/groups/search?welcome=1");
 
   const viewOnly = !canWriteInGroup(membership.role, membership.group);
+  // 광고는 학교 모드 그룹·학생에게 보이지 않는다
+  const ads = canShowAds(user, membership.group);
 
   // 학교(교실) 모드의 선생님(그룹장·운영자)에게는 본인 책장 대신 학생 현황을 보여준다
   const isClassAdmin = membership.group.classroomMode && isAdmin(membership.role);
@@ -213,6 +217,9 @@ export default async function HomePage({
             </div>
           </section>
 
+          {/* 모바일 본문 중간 광고 (올해의 독서 기록 아래) */}
+          {ads && <AdFit mobile="mobileRect" />}
+
           <section className="card">
             <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>
               💬 그룹 최근 기록 <span className="mini">{membership.group.name}</span>
@@ -285,13 +292,17 @@ export default async function HomePage({
           )}
         </div>
 
-        <RankingSidebar
-          groupId={membership.groupId}
-          viewerId={user.id}
-          classroom={membership.group.classroomMode}
-          rt={rt}
-          rb={rb}
-        />
+        <div>
+          <RankingSidebar
+            groupId={membership.groupId}
+            viewerId={user.id}
+            classroom={membership.group.classroomMode}
+            rt={rt}
+            rb={rb}
+          />
+          {/* PC 오른쪽 세로 광고 (랭킹 아래) */}
+          {ads && <AdFit pc="pcSky" />}
+        </div>
       </div>
     </>
   );

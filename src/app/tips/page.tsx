@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdFit } from "@/components/AdFit";
 
 const SITE_URL = "https://book-king-two.vercel.app";
 const TITLE = "독서록·독서장 쓰는 법 — 꾸준히 기록하는 방법";
@@ -169,6 +170,8 @@ export default function TipsPage() {
           <Link href="/privacy" style={{ textDecoration: "underline" }}>개인정보 처리방침</Link>
         </p>
       </div>
+      {/* 공개 글 맨 아래 광고 (학교 모드 화면이 아님) */}
+      <AdFit pc="pcLeader" mobile="mobileBanner" />
     </main>
   );
 }

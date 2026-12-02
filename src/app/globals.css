@@ -575,3 +575,7 @@ del { color: var(--sub); }
   tr { page-break-inside: avoid; }
   thead { display: table-header-group; } /* 여러 장에 걸치면 머리글 반복 */
 }
+
+/* 카카오 애드핏 광고 자리 — 가운데 정렬, 위아래 여백 */
+.adslot { display: flex; justify-content: center; margin: 16px 0; overflow: hidden; }
+.adslot:empty { margin: 0; }
