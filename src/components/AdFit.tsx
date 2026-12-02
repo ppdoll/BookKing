@@ -21,7 +21,7 @@ declare global {
  * 카카오 애드핏 — 화면 폭(상단 메뉴가 바뀌는 900px 기준)에 맞는 광고 하나만 붙인다.
  * 숨겨 둔 광고가 노출로 잡히지 않게 둘 다 넣고 CSS로 숨기지 않는다.
  * 앱 안에서 화면을 옮겨 다녀도 다시 그리도록 스크립트를 광고마다 새로 붙인다.
- * 어디에 넣을지는 lib/ads.ts의 canShowAds로 정한다(학교 모드·학생에게는 없음).
+ * 학교 모드 학생에게도 보인다(사용자 결정). 학교 모드에서 숨기는 것은 서점 구매·구독 제휴 링크뿐이다.
  */
 export function AdFit({ pc, mobile }: { pc?: Unit; mobile?: Unit }) {
   const box = useRef<HTMLDivElement>(null);

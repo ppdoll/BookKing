@@ -8,7 +8,6 @@ import { daysUntilExpiry, EXPIRY_WARN_DAYS } from "@/lib/group-expiry";
 import { needsStudentPassword } from "@/lib/student";
 import { TopBar } from "@/components/TopBar";
 import { AdFit } from "@/components/AdFit";
-import { canShowAds } from "@/lib/ads";
 
 /**
  * 앱 화면의 파비콘을 현재 그룹 아이콘으로 교체.
@@ -64,8 +63,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         )}
         {children}
-        {/* 화면 맨 아래 광고 — 학교 모드·학생에게는 없음 */}
-        {canShowAds(user, current?.group) && <AdFit pc="pcLeader" mobile="mobileBanner" />}
+        {/* 화면 맨 아래 광고 */}
+        <AdFit pc="pcLeader" mobile="mobileBanner" />
       </main>
     </>
   );

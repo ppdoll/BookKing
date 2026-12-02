@@ -170,7 +170,7 @@ export default function TipsPage() {
           <Link href="/privacy" style={{ textDecoration: "underline" }}>개인정보 처리방침</Link>
         </p>
       </div>
-      {/* 공개 글 맨 아래 광고 (학교 모드 화면이 아님) */}
+      {/* 공개 글 맨 아래 광고 */}
       <AdFit pc="pcLeader" mobile="mobileBanner" />
     </main>
   );
